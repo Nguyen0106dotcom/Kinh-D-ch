@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "DivinationReading": {
+      "title": "DivinationReading",
+      "description": "A saved I Ching (Kinh Dịch) divination reading cast by the user, including question, hexagram numbers, six line values, and personal reflection notes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "question": {
+          "type": "string",
+          "description": "The user's question or intention for the reading (1 to 300 characters)."
+        },
+        "method": {
+          "type": "string",
+          "enum": ["THREE_COINS", "MEI_HUA", "QUICK_CAST"],
+          "description": "The divination casting method used."
+        },
+        "primaryHexagramNumber": {
+          "type": "integer",
+          "description": "Primary hexagram number (1..64, Quẻ Chủ)."
+        },
+        "transformedHexagramNumber": {
+          "type": "integer",
+          "description": "Transformed hexagram number (1..64, Quẻ Biến)."
+        },
+        "mutualHexagramNumber": {
+          "type": "integer",
+          "description": "Mutual nuclear hexagram number (1..64, Quẻ Hỗ)."
+        },
+        "lines": {
+          "type": "array",
+          "description": "Six line values from bottom (Hào Sơ) to top (Hào Thượng): 6=Lão Âm, 7=Thiếu Dương, 8=Thiếu Âm, 9=Lão Dương."
+        },
+        "movingLineIndices": {
+          "type": "array",
+          "description": "1-based indices (1..6) of moving lines (Hào Động)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional personal reflection notes recorded by the user (0 to 2000 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the reading was created (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the reading was last updated (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "question",
+        "method",
+        "primaryHexagramNumber",
+        "transformedHexagramNumber",
+        "mutualHexagramNumber",
+        "lines",
+        "movingLineIndices",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HexagramBookmark": {
+      "title": "HexagramBookmark",
+      "description": "A user-bookmarked hexagram from the 64 Hexagrams reference with optional study notes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "hexagramNumber": {
+          "type": "integer",
+          "description": "Bookmarked hexagram number (1..64)."
+        },
+        "personalNote": {
+          "type": "string",
+          "description": "Optional personal study note about this hexagram (0 to 1000 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "hexagramNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/readings/{readingId}": {
+      "schema": { "$ref": "#/entities/DivinationReading" },
+      "description": "Per-user subcollection storing saved Kinh Dịch divination readings and reflections."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/HexagramBookmark" },
+      "description": "Per-user subcollection storing bookmarked hexagrams and study notes."
+    }
+  }
+}

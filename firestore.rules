@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHexNum(n) {
+      return n is int && n >= 1 && n <= 64;
+    }
+
+    function isValidReading(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.question is string && data.question.size() >= 1 && data.question.size() <= 300 &&
+             data.method is string && data.method in ['THREE_COINS', 'MEI_HUA', 'QUICK_CAST'] &&
+             isValidHexNum(data.primaryHexagramNumber) &&
+             isValidHexNum(data.transformedHexagramNumber) &&
+             isValidHexNum(data.mutualHexagramNumber) &&
+             data.lines is list && data.lines.size() == 6 &&
+             data.lines[0] is int && data.lines[0] >= 6 && data.lines[0] <= 9 &&
+             data.lines[1] is int && data.lines[1] >= 6 && data.lines[1] <= 9 &&
+             data.lines[2] is int && data.lines[2] >= 6 && data.lines[2] <= 9 &&
+             data.lines[3] is int && data.lines[3] >= 6 && data.lines[3] <= 9 &&
+             data.lines[4] is int && data.lines[4] >= 6 && data.lines[4] <= 9 &&
+             data.lines[5] is int && data.lines[5] >= 6 && data.lines[5] <= 9 &&
+             data.movingLineIndices is list && data.movingLineIndices.size() <= 6 &&
+             (data.movingLineIndices.size() == 0 || (data.movingLineIndices[0] is int && data.movingLineIndices[0] >= 1 && data.movingLineIndices[0] <= 6)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000));
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidHexNum(data.hexagramNumber) &&
+             (!('personalNote' in data) || (data.personalNote is string && data.personalNote.size() <= 1000));
+    }
+
+    match /users/{userId}/readings/{readingId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(readingId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(readingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'question', 'method',
+                         'primaryHexagramNumber', 'transformedHexagramNumber', 'mutualHexagramNumber',
+                         'lines', 'movingLineIndices', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'question', 'method',
+                         'primaryHexagramNumber', 'transformedHexagramNumber', 'mutualHexagramNumber',
+                         'lines', 'movingLineIndices', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidReading(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(readingId) &&
+                       isValidReading(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['question', 'notes', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(readingId);
+    }
+
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(bookmarkId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(bookmarkId) &&
+                       incoming().keys().hasAll(['userId', 'hexagramNumber', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'hexagramNumber', 'personalNote', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidBookmark(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(bookmarkId) &&
+                       isValidBookmark(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().hexagramNumber == existing().hexagramNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['personalNote', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(bookmarkId);
+    }
+  }
+}

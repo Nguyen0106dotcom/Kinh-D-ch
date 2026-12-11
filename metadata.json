@@ -1,0 +1,6 @@
+{
+  "name": "Kinh Dịch",
+  "description": "Ứng dụng tra cứu 64 quẻ Kinh Dịch, gieo quẻ Lục Hào và Mai Hoa, khám phá Bát Quái và lưu nhật ký chiêm nghiệm.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
